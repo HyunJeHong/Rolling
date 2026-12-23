@@ -112,7 +112,7 @@ td{padding:6px 7px;border-radius:7px}
     <div>
       <div id="drop"><b>여기에 파일·폴더를 끌어다 놓기</b><span class="s12 muted">롤링 · 예상실적 · 실적 엑셀, 캡처 · PDF 이력 자료 모두 한 번에 · 제가 알아서 나눕니다</span>
         <label class="btn">폴더 고르기<input id="fDir" type="file" webkitdirectory multiple hidden></label>
-        <label class="btn">파일 고르기<input id="fFiles" type="file" multiple accept=".xlsx,.xlsm,.png,.jpg,.jpeg,.webp,.pdf" hidden></label></div>
+        <label class="btn">파일 고르기<input id="fFiles" type="file" multiple accept=".xlsx,.xlsm,.png,.jpg,.jpeg,.webp,.pdf,.txt" hidden></label></div>
       <div class="slots" id="slots"></div>
       <div id="prog"></div>
     </div>
@@ -211,7 +211,7 @@ $('fFiles').addEventListener('change',e=>{handle([...e.target.files]);e.target.v
 
 async function handle(files){
   if(busy){prog('앞의 파일을 아직 읽는 중입니다. 끝나면 다시 올려 주세요.');return}
-  files=files.filter(f=>/\.(xlsx|xlsm|png|jpe?g|webp|pdf)$/i.test(f.name)&&!f.name.startsWith('~$'));
+  files=files.filter(f=>/\.(xlsx|xlsm|png|jpe?g|webp|pdf|txt)$/i.test(f.name)&&!f.name.startsWith('~$'));
   if(!files.length){prog('읽을 수 있는 파일(엑셀 · 이미지 · PDF)이 없습니다.');return}
   busy=true;const log={at:now(),files:[]};
   try{
@@ -226,7 +226,8 @@ async function handle(files){
         if(big){log.files.push({n:f.name,k:'엑셀',r:'큰 파일인데 RAW 시트 형식을 알아보지 못함'});continue}
         const raw=findRaw(wb);
         if(raw)xl.push({f,wb,raw});else docs.push({f,kind:'xlsx',text:wbText(wb)});
-      }else docs.push({f,kind:/\.pdf$/i.test(f.name)?'pdf':'img'});
+      }else if(/\.txt$/i.test(f.name)){const t=await f.text();const P=parseTeams(t);if(P){PEND={t,note:`${f.name}에서 읽었습니다 · 확인하고 [저장]을 눌러 주세요`};log.files.push({n:f.name,k:'조정 내역',r:'미리보기 열림'})}else log.files.push({n:f.name,k:'텍스트',r:'"1) \'27년 1월" 같은 줄이 없어 건너뜀'})}
+      else docs.push({f,kind:/\.pdf$/i.test(f.name)?'pdf':'img'});
     }
     // 엑셀: 오래된 것부터 (과거 롤링이 먼저 쌓이도록)
     const P=xl.map(x=>({...x,D:extract(x.raw)}));
@@ -239,7 +240,12 @@ async function handle(files){
     for(const [i,o] of docs.entries()){
       const key=hash(o.f.name+'|'+o.f.size+'|'+o.f.lastModified);
       if(S.files.has(key)){log.files.push({n:o.f.name,k:'④ 이력 자료',r:'이미 읽은 파일 · 건너뜀'});continue}
-      if(!sample){log.files.push({n:o.f.name,k:'④ 이력 자료',r:'읽기 기능을 쓸 수 없어 건너뜀'});continue}
+      if(!sample){if(o.kind!=='img'){log.files.push({n:o.f.name,k:'④ 이력 자료',r:'PDF는 Claude 안에서만 읽음 · 건너뜀'});continue}
+        prog(`캡처 글자 읽는 중 (${i+1}/${docs.length}) ${o.f.name} · 처음엔 20초쯤 걸립니다`);
+        try{const t=await ocrImage(o.f);const P=parseTeams(t);if(P){PEND={t,note:`캡처(${o.f.name})에서 읽은 글입니다 · 월 합계가 "맞음"인지 보고, 틀린 글자는 위 칸에서 고치면 아래가 바로 바뀝니다`};log.files.push({n:o.f.name,k:'조정 내역',r:'캡처 읽음 · 미리보기 열림'})}
+          else log.files.push({n:o.f.name,k:'캡처',r:'조정 내역 형식("1) \'27년 1월 …")을 찾지 못함'})}
+        catch(e){PEND={t:'',note:'캡처 글자 읽기 도구를 불러오지 못했습니다 (회사망에서 막혔을 수 있음). Teams 글을 복사해서 아래 칸에 붙여넣거나, 메모장에 붙여 .txt로 올려 주세요.'};log.files.push({n:o.f.name,k:'캡처',r:'글자 읽기 도구 불러오기 실패'})}
+        continue}
       prog(`이력 자료 읽는 중 (${i+1}/${docs.length}) ${o.f.name}`);
       try{const r=await readDoc(o);S.files.add(key);await save('files/'+key,{name:o.f.name,at:now()});log.files.push({n:o.f.name,k:'④ 이력 자료',r:r})}
       catch(e){if(e&&e.code==='rate_limited'){log.files.push({n:o.f.name,k:'④ 이력 자료',r:'요청이 많아 다음에 다시 올려 주세요'});break}log.files.push({n:o.f.name,k:'④ 이력 자료',r:'읽기 실패: '+(e.message||e.code||'')})}
@@ -248,7 +254,16 @@ async function handle(files){
     prog(`완료 · 파일 ${files.length}개 · ${log.files.map(x=>x.k).filter((v,i,a)=>a.indexOf(v)===i).join(' · ')}`);
   }catch(e){prog('처리 중 오류: '+(e.message||e))}
   busy=false;render();
+  if(PEND){const p=PEND;PEND=null;TAB='iss';render();pasteForm(p.t,p.note)}
 }
+let PEND=null;
+let TESS=null;
+async function ocrImage(f){
+  if(!window.Tesseract)await new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';sc.onload=ok;sc.onerror=()=>no(new Error('load'));document.head.appendChild(sc)});
+  const bmp=await createImageBitmap(f);const k=Math.min(3,4000/Math.max(bmp.width,bmp.height));const cv=document.createElement('canvas');cv.width=Math.round(bmp.width*k);cv.height=Math.round(bmp.height*k);const cx=cv.getContext('2d');cx.imageSmoothingQuality='high';cx.drawImage(bmp,0,0,cv.width,cv.height);
+  const im=cx.getImageData(0,0,cv.width,cv.height),d=im.data;for(let j=0;j<d.length;j+=4){const g=0.299*d[j]+0.587*d[j+1]+0.114*d[j+2];d[j]=d[j+1]=d[j+2]=g}cx.putImageData(im,0,0);
+  if(!TESS){TESS=await Tesseract.createWorker('kor+eng');await TESS.setParameters({tessedit_pageseg_mode:'6'})}
+  const r=await TESS.recognize(cv);return r.data.text}
 function findRaw(wb){
   for(const n of wb.SheetNames){const ws=wb.Sheets[n];if(!ws['!ref'])continue;const rg=XLSX.utils.decode_range(ws['!ref']);
     for(let r=rg.s.r;r<=Math.min(rg.s.r+12,rg.e.r);r++){let hit=0;for(let c=rg.s.c;c<=Math.min(rg.e.c,60);c++){const v=ws[XLSX.utils.encode_cell({r,c})];const t=v&&String(v.v).replace(/\s/g,'');if(t==='YYYYMM'||t==='Sell-inQty'||t==='Material')hit++}
@@ -649,7 +664,8 @@ function vRollMatrix(){const U=latestU();if(!U)return'<div class="card empty">�
 function fcMonths(){const end=(Math.floor(CUR/100)+(CUR%100>=10?1:0))*100+12;const o=[];for(let m=CUR;m<=end;m=addM(m,1))o.push(m);return o}
 const fcRows=()=>[addM(CUR,-1),...fcMonths()];
 function latestRollFor(m){return rollUs().filter(U=>S.rolls[U].months.includes(m)).sort((a,b)=>b-a)}
-function bestOf(m,b){const a=actBy(m,b);if(a!=null)return[a,'실적'];for(const k of [3,2,1]){const v=fcBy(m,k,b);if(v!=null)return[v,k+'차']}const us=latestRollFor(m);if(us.length)return[rollBy(us[0],b)[m]||0,'롤링'];const p=planBy(b)[m];return[p||0,'판계']}
+function rollFor(m){const U=addM(m,-1);if(S.rolls[U]&&S.rolls[U].months.includes(m))return{U,tmp:false};const L=latestRollFor(m).filter(u=>u<m);return L.length?{U:L[0],tmp:true}:null}
+function bestOf(m,b){const a=actBy(m,b);if(a!=null)return[a,'실적'];for(const k of [3,2,1]){const v=fcBy(m,k,b);if(v!=null)return[v,k+'차']}const rf=rollFor(m);if(rf)return[rollBy(rf.U,b)[m]||0,'롤링'];const p=planBy(b)[m];return[p||0,'판계']}
 function vFc(){
   if(FC_BR==='브랜드 한눈에')FC_BR='전체';
   const ms=fcMonths();const b=FC_BR;const pl=planBy(b);const Y=Math.floor(ms.at(-1)/100);const ys=ms.filter(m=>Math.floor(m/100)===Y);
@@ -662,13 +678,14 @@ function vFc(){
   <div><span class="s12 muted">이번 달 ${ymLab(CUR)} 지금 기준 (${esc(ct)})</span><b class="big">${fmt(cv)}</b><span class="s12">판계 ${pct(cv,pl[CUR])}</span></div>
   <div><span class="s12 muted">${Y%100}년 착지가 무엇으로 채워졌나</span><div style="display:flex;border-radius:6px;overflow:hidden;margin-top:6px">${bar}</div><span class="s12 muted">실적이 들어올수록 왼쪽이 늘어남</span></div></div>`;
   let rows='';
-  for(const m of fcRows()){const p=pl[m];const us=latestRollFor(m);const R=us.length?rollBy(us[0],b)[m]||0:null;const Rp=us.length>1?rollBy(us[1],b)[m]||0:null;
-    const rc=R==null?`<td class="dash">${m<=addM(CUR,6)?CUR%100+'월 작성 때':'롤링 범위 밖'}</td>`:`<td class="gr"><b class="v">${fmt(R)}</b><div class="sm">판계 ${fmt(R-(p||0),true)}${Rp!=null?' · 전월 '+fmt(R-Rp,true):''}</div></td>`;
+  for(const m of fcRows()){const p=pl[m];const rf=rollFor(m);const R=rf?rollBy(rf.U,b)[m]||0:null;const pu=rf&&S.rolls[addM(rf.U,-1)]&&S.rolls[addM(rf.U,-1)].months.includes(m)?addM(rf.U,-1):null;const Rp=pu?rollBy(pu,b)[m]||0:null;
+    const rc=R==null?(addM(m,-1)<=(latestU()||0)?`<td class="dash">${addM(m,-1)%100}월 작성 롤링 없음<div class="sm">그 롤링 파일을 올리면 채워짐</div></td>`:`<td class="dash" style="opacity:.6">${addM(m,-1)%100}월 작성 때<div class="sm">지금은 판계로 착지</div></td>`):`<td class="gr" ${rf.tmp?'style="opacity:.6"':''}><b class="v">${fmt(R)}</b><div class="sm"><b>${rf.U%100}월 작성${rf.tmp?' · 임시':''}</b> · 판계 ${fmt(R-(p||0),true)}${Rp!=null?` · ${pu%100}월 작성 대비 `+fmt(R-Rp,true):''}</div>${rf.tmp?`<div class="sm">${addM(m,-1)%100}월 롤링 나오면 바뀜</div>`:''}</td>`;
     const fcc=k=>{const v=fcBy(m,k,b);if(v==null)return`<td class="dash" ${m>CUR?'style="opacity:.6"':''}>${m===CUR?'파일 올리면':m<CUR?'미업로드':'그 달에'}</td>`;const pv=k>1?fcBy(m,k-1,b):R;return`<td class="${k===([3,2,1].find(z=>fcBy(m,z,b)!=null))?'bk':'gr'}"><b class="v">${fmt(v)}</b><div class="sm">판계 ${fmt(v-(p||0),true)}${pv!=null?` · ${k>1?k-1+'차':'롤링'} ${fmt(v-pv,true)}`:''}</div></td>`};
     const a=actBy(m,b);
     rows+=`<tr class="${m===CUR?'cur':''}" ${m<CUR?'style="opacity:.92"':''}><td class="ml">${ymLab(m)}${m===CUR?' ◀ 이번 달':m<CUR?'<div class="s12 muted" style="font-weight:400">지난달</div>':''}</td><td class="g"><b class="v">${p!=null?fmt(p):'–'}</b></td>${rc}${fcc(1)}${fcc(2)}${fcc(3)}${a!=null?`<td style="background:#1E7A4C;color:#fff"><b class="v">${fmt(a)}</b><div class="sm">판계 ${pct(a,p)}${[3,2,1].map(k=>fcBy(m,k,b)).find(v=>v!=null)!=null?' · 예상 '+fmt(a-[3,2,1].map(k=>fcBy(m,k,b)).find(v=>v!=null),true):''}</div></td>`:`<td class="dash" ${m>CUR?'style="opacity:.6"':''}>${m===CUR?addM(CUR,1)%100+'월 확정':'그 달에'}</td>`}</tr>`}
   rows+=`<tr><td class="ml">${Y%100}년 합계</td><td class="g"><b class="v">${fmt(PLY)}</b></td><td colspan="5" class="l s13" style="padding-left:12px">현재 착지 <b style="font-size:16px">${fmt(BVY)}</b> · 판계 <b style="color:${col(BVY-PLY)}">${fmt(BVY-PLY,true)}</b> (${pct(BVY,PLY)}) <span class="s12 muted">= 달마다 최신 숫자(실적 → 3차 → 2차 → 1차 → 롤링 → 판계)의 합</span></td></tr>`;
-  return cards+bpills(FC_BR,'fb',true)+`<div class="card"><table class="yt"><tr><th class="l">대상월</th><th>판매계획</th><th>롤링<br><small>최신 작성월</small></th><th>1차</th><th>2차</th><th>3차</th><th>실적</th></tr>${rows}</table></div>`}
+  const rfc=rollFor(CUR);const note=`<div class="card" style="padding:10px 16px"><b>이번 달 ${ymLab(CUR)} 예상실적 ↔ ${rfc?rfc.U%100+'월 작성 롤링'+(rfc.tmp?' (임시)':''):'비교할 롤링 없음'}과 비교</b> <span class="s12 muted">달마다 그 전달에 작성한 롤링과 비교합니다 (27.01 → 12월 작성, 27.02 → 1월 작성) · 아직 안 나온 롤링은 최신 롤링을 "임시"로 씀</span></div>`;
+  return cards+note+bpills(FC_BR,'fb',true)+`<div class="card"><table class="yt"><tr><th class="l">대상월</th><th>판매계획</th><th>롤링<br><small>전월 작성</small></th><th>1차</th><th>2차</th><th>3차</th><th>실적</th></tr>${rows}</table></div>`}
 
 /* 이슈 트래커 */
 const SRCC=s=>/예상 사유|담당자/.test(s)?'background:#E6ECFF;color:#1F3FA8':/실적보고/.test(s)?'background:#EFE6FF;color:#5B2BA8':/Teams|메일|메시지/.test(s)?'background:#FFF1D6;color:#7A4A00':'background:#EEF0F4;color:#4A5160';
@@ -713,15 +730,16 @@ $('view').addEventListener('click',e=>{const w=e.target.closest('[data-iw]');if(
 
 /* Teams 조정 내역 붙여넣기 */
 const NUMQ=/([+\-−]?\s*\d[\d,]*(?:\.\d+)?)\s*(천|만)\s*개/;
-const stripP=t=>t.replace(/(은|는|이|가|의)$/,'');
-function guessBrand(tok){const t=stripP(String(tok||'')).toLowerCase();if(!t)return'';const al=S.alias||{};if(al[t])return al[t];const bs=brands();
-  return bs.find(b=>b.toLowerCase()===t)||bs.find(b=>b.toLowerCase().split(/\s+/)[0]===t)||bs.find(b=>b.toLowerCase().startsWith(t))||''}
+const stripP=t=>String(t).replace(/[^A-Za-z0-9가-힣]/g,'').replace(/(은|는|이|가|의)$/,'');
+function guessBrand(tok){let t=stripP(String(tok||'')).toLowerCase();if(!t)return'';const al=S.alias||{};const bs=brands();
+  for(;t.length>=2;t=t.slice(0,-1)){if(al[t])return al[t];const h=bs.find(b=>b.toLowerCase()===t)||bs.find(b=>b.toLowerCase().split(/\s+/)[0]===t)||bs.find(b=>b.toLowerCase().startsWith(t));if(h)return h}return''}
 function parseTeams(txt){const out=[];let cur=null;
-  for(const raw of String(txt).split(/\r?\n/)){const l=raw.trim();if(!l)continue;
-    const h=l.match(/^\d+\)\s*'?(\d{2,4})년\s*(\d{1,2})월\s*\(?\s*([\d,]+)?/);
-    if(h){const y=Number(h[1])<100?2000+Number(h[1]):Number(h[1]);cur={ym:y*100+Number(h[2]),total:h[3]?Number(h[3].replace(/,/g,'')):null,items:[]};out.push(cur);continue}
-    if(!cur||!/^[-※•·*]/.test(l))continue;
-    const memo=/^※/.test(l);const t=l.replace(/^[-※•·*]\s*/,'');const m=t.match(NUMQ);
+  for(const raw of String(txt).split(/\r?\n/)){const l=raw.trim().replace(/[전찬첸챈]\s*개/g,'천개');if(!l)continue;
+    const h=l.match(/^\d+\s*[)）]\s*['’‘`]?\s*(\d{2,4})\s*년\s*(\d{1,2})\s*월\s*[(（]?\s*0?([\d,.]{5,})?/);
+    if(h){const y=Number(h[1])<100?2000+Number(h[1]):Number(h[1]);cur={ym:y*100+Number(h[2]),total:h[3]?Number(h[3].replace(/[^\d]/g,'')):null,items:[]};out.push(cur);continue}
+    if(!cur||!/^[-–—~=※•·*>]/.test(l))continue;
+    const memo=/^[※>]/.test(l);const t=l.replace(/^[-–—~=※•·*>]+\s*/,'').replace(/^<\s*/,'');let m=t.match(NUMQ);
+    if(!m&&!memo&&/미반영|조정/.test(t)){const z=t.match(/([+\-−]?\s*\d{1,3}\.\d)/);if(z)m={0:z[0],1:z[1],2:'천',index:z.index}}
     const tok=t.split(/\s+/)[0];
     if(m&&!memo){const q=Math.round(parseFloat(m[1].replace(/[\s,]/g,'').replace('−','-'))*(m[2]==='만'?10000:1000));
       const kind=/미반영/.test(t)?'미반영':'조정';const label=t.slice(0,m.index).replace(/\s*(조정|미반영)\s*$/,'').trim();
@@ -729,14 +747,14 @@ function parseTeams(txt){const out=[];let cur=null;
     else cur.items.push({kind:'메모',raw:t,tok,brand:guessBrand(tok),label:t.replace(new RegExp('^'+tok.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\s*'),'').trim(),q:null})}
   if(!out.length)return null;const U=addM(Math.min(...out.map(x=>x.ym)),-1);return{U,months:out}}
 let PASTE=null;
-function pasteForm(){
+function pasteForm(pre,note){
   openEd(`<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:17px">Teams 조정 내역 붙여넣기</b><button class="btn" data-x="1">닫기</button></div>
   <div class="s12 muted" style="margin:4px 0 8px">Teams 공지 글을 그대로 복사해서 붙여넣으세요 · "1) '27년 1월 (683,085개)" 같은 줄과 그 아래 "- …천개" 줄을 읽습니다 · 저장을 눌러야 들어갑니다</div>
-  <textarea id="pTx" rows="9" style="width:100%;font-family:inherit;font-size:13px;border:1px solid #C9CED8;border-radius:9px;padding:10px" placeholder="1) '27년 1월 (683,085개)&#10;- VW 중국산 MR 10.0천개 미반영&#10;…"></textarea>
+  ${note?`<div class="s13" style="background:#FFF1D6;color:#5C3A00;border-radius:8px;padding:8px 10px;margin-bottom:8px;font-weight:700">${esc(note)}</div>`:''}<textarea id="pTx" rows="9" style="width:100%;font-family:inherit;font-size:13px;border:1px solid #C9CED8;border-radius:9px;padding:10px" placeholder="1) '27년 1월 (683,085개)&#10;- VW 중국산 MR 10.0천개 미반영&#10;…"></textarea>
   <div id="pPv" style="margin-top:10px"></div><div class="err" id="pEr" aria-live="polite"></div>
   <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:8px"><button class="btn" data-x="1">취소</button><button class="btn dark" id="pSv">저장</button></div>`);
   const tx=$('pTx');const pv=()=>{$('pEr').textContent='';PASTE=parseTeams(tx.value);$('pPv').innerHTML=PASTE?pasteView(PASTE):(tx.value.trim()?'<div class="s13 muted">"1) \'27년 1월" 같은 월 줄을 찾지 못했습니다.</div>':'')};
-  tx.addEventListener('input',pv);
+  tx.addEventListener('input',pv);if(pre){tx.value=pre;pv()}
   $('pPv').addEventListener('change',e=>{const s=e.target.closest('[data-pb]');if(!s||!PASTE)return;const [a,b]=s.dataset.pb.split('_').map(Number);const it=PASTE.months[a].items[b];it.brand=s.value;it.picked=1;
     PASTE.months.forEach(M=>M.items.forEach(x=>{if(!x.picked&&stripP(x.tok).toLowerCase()===stripP(it.tok).toLowerCase())x.brand=s.value}));$('pPv').innerHTML=pasteView(PASTE)});
   $('pSv').onclick=async()=>{if(!PASTE){$('pEr').textContent='먼저 공지 글을 붙여넣어 주세요.';return}const miss=PASTE.months.flatMap(M=>M.items).filter(x=>x.kind!=='메모'&&!x.brand);
@@ -757,7 +775,7 @@ async function pasteSave(P){const U=P.U;const d=today();const src=`${md(d)} 롤�
   const id=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);let ng=0,ni=0;const un={};
   for(const M of P.months)for(const x of M.items){
     if(x.kind==='조정'){const g={date:d,wm:U,ym:M.ym,brand:x.brand,label:x.label,q:x.q,src};const k=id('g');await save('guides/'+k,g);S.guides.push({id:k,...g});ng++}
-    else if(x.kind==='미반영'){const k=x.brand+'|'+x.label;(un[k]=un[k]||{brand:x.brand,label:x.label,qs:{}}).qs[M.ym]=x.q}
+    else if(x.kind==='미반영'){const k=x.brand+'|'+x.label.replace(/^\S+\s*/,'');(un[k]=un[k]||{brand:x.brand,label:x.label,qs:{}}).qs[M.ym]=x.q}
     else if(x.brand){const t=x.label.replace(/^(은|는|이|가)\s*/,'');const i={date:d,src,resolved:false,brand:x.brand,title:t.length>40?t.slice(0,40)+'…':t,sit:t,impact:'롤링',m0:M.ym,m1:M.ym,status:'반영',wm:U};const k=id('i');await save('issues/'+k,i);S.issues.push({id:k,...i});ni++}}
   for(const u of Object.values(un)){const ys=Object.keys(u.qs).map(Number).sort((a,b)=>a-b);const t=u.label.replace(new RegExp('^'+String(u.label).split(' ')[0]+'\\s*'),'')||u.label;
     const i={date:d,src,resolved:false,brand:u.brand,title:t+' 미반영',sit:'',impact:'롤링',m0:ys[0],m1:ys.at(-1),status:'미반영',qs:u.qs,wm:U};const k=id('i');await save('issues/'+k,i);S.issues.push({id:k,...i});ni++}
