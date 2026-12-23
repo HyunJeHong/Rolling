@@ -81,6 +81,20 @@ td{padding:6px 7px;border-radius:7px}
 .aq{display:grid;grid-template-columns:30px 1fr auto;gap:10px;align-items:start;padding:8px 0;border-top:1px solid #EEF0F4;font-size:13.5px}
 .aqn{background:#F2B300;color:#3A2A00;font-weight:800;font-size:11.5px;text-align:center;border-radius:6px;padding:2px 0}
 .aty{font-size:11px;font-weight:800;padding:1px 7px;border-radius:6px;background:#EEF0F4;color:#4A5160;margin-right:4px}
+.abg{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:8px}
+.abc{border:1px solid #D9DDE4;border-radius:12px;padding:10px 12px;background:#fff;cursor:pointer;text-align:left;font-family:inherit;color:#16181D}
+.abc:hover{border-color:#9AA1AD}.abc.on{border:2px solid #16181D;padding:9px 11px}
+.am6{display:flex;gap:2px;margin-top:7px}.am6 span{flex:1;height:14px;border-radius:3px}
+.abox{border:1px solid #E1E4EA;border-radius:12px;padding:12px 14px;margin-top:10px}
+.alv{font-size:12px;font-weight:800;padding:3px 9px;border-radius:6px}.alv1{background:#16181D;color:#fff}.alv2{background:#E3EAFF;color:#1F3FA8}.alv3{background:#EEF0F4;color:#4A5160}
+.aqr{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;margin-top:6px}
+.abub{background:#FFF1D6;color:#5C3A00;border-radius:9px;padding:7px 12px;font-weight:700;font-size:13.5px;line-height:1.45}
+.abub.ainf{background:#F3F5F8;color:#4A5160;font-weight:600}
+.aans{font-size:12.5px;color:#1E5C38;font-weight:700;margin:4px 0 0 4px}
+.a-plx{background:#0E6B3A;color:#fff;outline:2px solid #C2413A;outline-offset:-2px}.a-oldx{background:#7d8696;color:#fff;outline:2px solid #C2413A;outline-offset:-2px}
+.itb{width:100%;border-collapse:separate;border-spacing:3px;margin-top:8px;table-layout:fixed}.itb th{font-size:12px;color:#6B7280;font-weight:700}
+.itc{text-align:center;border-radius:6px;padding:8px 2px;font-weight:800;font-size:12.5px;font-variant-numeric:tabular-nums}
+.itt td{border-top:1px solid #E1E4EA}
 .modal.on{display:flex}.modal .card{max-width:1000px;width:100%}
 .fg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}.fg label{font-size:12px;color:#4A5160;display:flex;flex-direction:column;gap:4px;font-weight:700}.fg .w2{grid-column:1 / -1}
 .fg input,.fg select,.fg textarea{font:inherit;font-size:14px;font-weight:400;padding:8px 9px;border:1px solid #C9CED8;border-radius:8px;background:#fff;color:#16181D}
@@ -148,7 +162,7 @@ const bgc=(v,big)=>{if(v==null||Math.round(v)===0)return'#F6F7F9';const a=Math.m
 const cellD=(v,big,w)=>{const fg=v!=null&&Math.abs(v)/(big||30000)>.7?'#fff':col(v);return`<td class="nc" style="background:${bgc(v,big)};color:${fg};font-weight:${w||700}">${fmt(v,true)}</td>`};
 
 let db=null,sample=null,dl=null,busy=false;
-const S={plan:null,rolls:{},fc:{},act:{},checks:{},issues:[],guides:[],uploads:[],map:{},files:new Set()};
+const S={plan:null,rolls:{},fc:{},act:{},checks:{},issues:[],guides:[],uploads:[],map:{},alias:{},files:new Set()};
 let TAB='roll',BR='전체',FC_BR='전체',ISS={mode:'open',imp:'전체',st:'전체'},CHK=null;
 const prog=t=>$('prog').textContent=t;
 
@@ -166,7 +180,7 @@ async function load(){
     S.act={};ac.forEach(r=>S.act[r.ym]=r);
     S.checks={};ck.forEach(r=>S.checks[r.id]=r);
     S.issues=is;S.guides=gd;S.uploads=up;
-    S.map=(nm.find(x=>x.id==='map')||{}).map||{};
+    S.map=(nm.find(x=>x.id==='map')||{}).map||{};S.alias=(nm.find(x=>x.id==='alias')||{}).map||{};
     S.files=new Set(fl.map(x=>x.id));
   }catch(e){prog('저장된 자료를 불러오지 못했습니다: '+(e.message||e.code||''))}
   render();
@@ -488,98 +502,109 @@ function bpills(on,attr,noAll){const bs=brands().slice(0,8);return`<div class="p
 
 
 /* 여쭤보실 포인트 */
-let ASK='전체';
+let ASK=null;
 const med=a=>{const t=[...a].sort((x,y)=>x-y),n=t.length;return n?(n%2?t[(n-1)/2]:(t[n/2-1]+t[n/2])/2):0};
 const sumA=a=>a.reduce((x,y)=>x+(y||0),0);
-function flowFlags(v,th){const o=[];v.forEach((a,i)=>{const b=med(v.filter((_,j)=>j!==i));if(b<th)return;if(a===0){o.push({i,t:'0',d:-b});return}if(Math.abs(a-b)>=th&&Math.abs(a-b)/b>=0.4)o.push({i,t:a<b?'꺼짐':'튐',d:a-b})});return o}
+function flowFlags(v,th){const o=[],N=v.length;const ramp=N>=3&&v[N-3]<v[N-2]&&v[N-2]<v[N-1];v.forEach((a,i)=>{const b=med(v.filter((_,j)=>j!==i));if(b<th)return;if(a===0){o.push({i,t:'0',d:-b});return}
+  if(ramp&&i>=N-2&&a>b)return;
+  if(Math.abs(a-b)>=th&&Math.abs(a-b)/b>=0.4){o.push({i,t:a<b?'적음':'많음',d:a-b});return}
+  if(i>0&&i<N-1){const nb=(v[i-1]+v[i+1])/2;const lo=a<v[i-1]&&a<v[i+1],hi=a>v[i-1]&&a>v[i+1];if((lo||hi)&&nb>=th&&Math.abs(a-nb)>=th&&Math.abs(a-nb)/nb>=0.25)o.push({i,t:lo?'적음':'많음',d:a-nb,nbd:1})}});return o.filter(x=>!(x.nbd&&o.some(y=>y!==x&&Math.abs(y.i-x.i)===1&&Math.sign(y.d)!==Math.sign(x.d)&&Math.abs(y.d)>=Math.abs(x.d))))}
 function stepOf(v,th){let best=null;for(let k=2;k<=v.length-2;k++){const A=v.slice(0,k),B=v.slice(k);const a=sumA(A)/A.length,b=sumA(B)/B.length,d=b-a;if(Math.abs(d)>=th&&Math.abs(d)/Math.max(a,b)>=0.4){const sp=Math.max(...A)-Math.min(...A)+Math.max(...B)-Math.min(...B);if(sp<Math.abs(d)*1.2&&(!best||Math.abs(d)>Math.abs(best.d)))best={k,d,a,b}}}return best}
 const GEN=new Set(['series','class','new','ev','the','and','eu']);
-const toks=n=>new Set(String(n).toLowerCase().split(/[^a-z0-9가-힣]+/).filter(t=>t&&!GEN.has(t)));
+const toks=n=>new Set(String(n).toLowerCase().split(/[^a-z0-9가-힣]+/).filter(t=>t&&t.length>=2&&!GEN.has(t)));
 function carsOf(U,B){const r=S.rolls[U];if(!r||!r.cars)return null;const o={},mm={};for(const [co,cs] of Object.entries(r.cars)){if(nmz(co)!==B)continue;for(const [c,v] of Object.entries(cs)){o[c]=o[c]||{};for(const [m,q] of Object.entries(v))o[c][m]=(o[c][m]||0)+q}const mc=(r.mcs||{})[co]||{};for(const [c,ms] of Object.entries(mc)){mm[c]=mm[c]||{};for(const [k,v] of Object.entries(ms)){mm[c][k]=mm[c][k]||{};for(const [m,q] of Object.entries(v))mm[c][k][m]=(mm[c][k][m]||0)+q}}}return{cars:o,mcs:mm}}
+const ml=m=>(m%100)+'월';
+const eun=s=>/[가-힣]$/.test(s)?(((s.charCodeAt(s.length-1)-44032)%28)?'은':'는'):'는';
 function askFor(U,B){
-  const ms=S.rolls[U].months,pU=S.rolls[addM(U,-1)]?addM(U,-1):null,lab=i=>(ms[i]%100)+'월';
+  const ms=S.rolls[U].months,pU=S.rolls[addM(U,-1)]?addM(U,-1):null,N=ms.length;
   const R0=rollBy(U,B),P0=planBy(B),O0=pU?rollBy(pU,B):null;
   const r=ms.map(m=>R0[m]||0),p=ms.map(m=>P0[m]!=null?P0[m]:null),o=ms.map(m=>O0&&S.rolls[pU].months.includes(m)?(O0[m]||0):null);
-  const Q=[],mk={p:{},o:{},r:{},cars:{}};const add=(q,marks)=>{Q.push(q);q.marks=marks||[]};
   const CM=carsOf(U,B);const cv={};if(CM)for(const [c,v] of Object.entries(CM.cars))cv[c]=ms.map(m=>v[m]||0);
-  const mcCause=(c,i,sg)=>{if(!CM||!CM.mcs[c])return'';const L=Object.entries(CM.mcs[c]).map(([k,v])=>{const a=ms.map(m=>v[m]||0);return[k,a[i]-med(a.filter((_,j)=>j!==i))]}).filter(x=>Math.sign(x[1])===sg&&Math.abs(x[1])>=500).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).slice(0,2);return L.length?' · '+L.map(x=>x[0]).join(' · '):''};
-  const carCause=(i,sg)=>{const L=Object.entries(cv).map(([c,a])=>[c,a[i]-med(a.filter((_,j)=>j!==i))]).filter(x=>Math.sign(x[1])===sg).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]));return L[0]&&Math.abs(L[0][1])>=1000?L[0][0]:''};
-  // ① 브랜드 흐름
-  let bf=flowFlags(r,3000);const bst=stepOf(r,5000);
-  if(bst&&bf.length>=2&&!bf.some(x=>x.t==='0')){add({ty:'계단',m:ms[bst.k],mag:Math.abs(bst.d)*2,dir:bst.d>0?1:-1,txt:`<b>${lab(bst.k)}부터 ${bst.d<0?'내려앉음':'올라섬'}</b> · 앞 평균 ${fmt(bst.a)} → 뒤 평균 ${fmt(bst.b)}${(()=>{const c=carCause(bst.k,Math.sign(bst.d));return c?' · 원인 '+esc(c)+mcCause(c,bst.k,Math.sign(bst.d)):''})()}. 이유는?`},[['r',bst.k]]);bf=bf.map(x=>({...x,quiet:1}))}
-  else if(bf.length>=3&&!bf.some(x=>x.t==='0')){add({ty:'흐름',m:ms[bf[0].i],mag:sumA(bf.map(x=>Math.abs(x.d))),dir:0,txt:`<b>달마다 크게 출렁</b> · ${bf.map(x=>`${lab(x.i)} ${fmt(r[x.i])}`).join(' · ')} (보통 ${fmt(med(r))}). 왜 이렇게 오르내리나?`},bf.map(x=>['r',x.i]));bf=bf.map(x=>({...x,quiet:1}))}
-  bf.filter(x=>!x.quiet).forEach(x=>{const c=carCause(x.i,Math.sign(x.d)||-1);const nb=[r[x.i-1],r[x.i+1]].filter(v=>v!=null).map(v=>fmt(v)).join(' / ');
-    add({ty:x.t==='0'?'0인 달':'흐름',m:ms[x.i],mag:Math.abs(x.d),dir:x.d>0?1:-1,txt:x.t==='0'?`<b>${lab(x.i)} 0</b>${p[x.i]!=null?` · 판계는 ${fmt(p[x.i])}`:''}. 왜 비었나?${c?` (${esc(c)}${mcCause(c,x.i,-1)})`:''}`:`<b>${lab(x.i)} ${fmt(r[x.i])}</b> · 다른 달 보통 ${fmt(r[x.i]-x.d)} (${x.d>0?'+':''}${Math.round(x.d/(r[x.i]-x.d)*100)}%)${nb?` · 앞뒤 ${nb}`:''}${c?` · 원인 ${esc(c)}${mcCause(c,x.i,Math.sign(x.d))}`:''}`},[['r',x.i]])});
-  if(bst&&!bf.length)add({ty:'계단',m:ms[bst.k],mag:Math.abs(bst.d)*2,dir:bst.d>0?1:-1,txt:`<b>${lab(bst.k)}부터 ${bst.d<0?'내려앉음':'올라섬'}</b> · 앞 평균 ${fmt(bst.a)} → 뒤 평균 ${fmt(bst.b)}. 이유는?`},[['r',bst.k]]);
-  // ② 판매계획
+  const cars=Object.keys(cv).sort((a,b)=>sumA(cv[b])-sumA(cv[a]));
+  const dev=(a,i)=>a[i]-med(a.filter((_,j)=>j!==i));
+  const nb=i=>[i>0?ml(ms[i-1]):null,i<N-1?ml(ms[i+1]):null].filter(Boolean).join('·');
+  const shiftQ=(nm,a,st)=>`${nm}${eun(nm)} 왜 ${ml(ms[st.k])}부터 확 ${st.d<0?'줄었':'늘었'}나요? (${ml(ms[st.k-1])} ${fmt(a[st.k-1])}개 → ${ml(ms[st.k])} ${fmt(a[st.k])}개)`;
+  const flagQ=(nm,a,x,ref)=>x.t==='0'?`${nm} 롤링은 왜 ${ml(ms[x.i])}에 0개인가요?${ref!=null?` (판매계획 ${fmt(ref)}개)`:''}`:`${nm} ${ml(ms[x.i])} 롤링은 왜 ${nb(x.i)}보다 ${x.d<0?'적':'많'}나요? (${ml(ms[x.i])} ${fmt(a[x.i])}개 · ${x.nbd?nb(x.i).split('·').map((m,j)=>`${m} ${fmt(a[x.i+(j?1:-1)])}개`).join(' · '):`다른 달 보통 ${fmt(a[x.i]-x.d)}개`})`;
+  const L1=[],L2=[],L3=[];const mk={p:[],o:[],r:[],car:{},mc:{}};
+  const causeOf=(i,sg)=>{let best=null;for(const c of cars){const d=dev(cv[c],i);if(Math.sign(d)===sg&&(!best||Math.abs(d)>Math.abs(best[1])))best=[c,d]}return best&&Math.abs(best[1])>=1000?best[0]:null};
+  // 1. 브랜드
+  let bf=flowFlags(r,3000);const bst=stepOf(r,5000);const zero=bf.some(x=>x.t==='0');
+  if(bst&&!zero&&(bf.length>=2||!bf.length)){const sg=Math.sign(bst.d);L1.push({q:shiftQ(B,r,bst),i:bst.k,sg,from:1});ms.forEach((_,i)=>{if(i>=bst.k)mk.r.push(i)})}
+  else if(bf.length>=3&&!zero){L1.push({q:`${B}${eun(B)} 왜 달마다 크게 오르내리나요? (${bf.map(x=>`${ml(ms[x.i])} ${fmt(r[x.i])}개`).join(' · ')})`,i:bf[0].i,sg:Math.sign(bf[0].d)});bf.forEach(x=>mk.r.push(x.i))}
+  else bf.forEach(x=>{L1.push({q:flagQ(B,r,x,p[x.i]),i:x.i,sg:x.t==='0'?-1:Math.sign(x.d)});mk.r.push(x.i)});
   const pi=p.map((v,i)=>v!=null?i:-1).filter(i=>i>=0);
   if(pi.length){const rs=sumA(pi.map(i=>r[i])),ps=sumA(pi.map(i=>p[i])),d=rs-ps;
-    if(Math.abs(d)>=Math.max(30000,.25*ps)){let note='';if(o.some(v=>v!=null)){const oi=o.map((v,i)=>v!=null?i:-1).filter(i=>i>=0);const a=sumA(oi.map(i=>r[i])),b=sumA(oi.map(i=>o[i]));if(b&&Math.abs(a-b)/b<0.02)note=` · ${pU%100}월 롤링과는 거의 같음 → 롤링보다 <b>판계 쪽</b> 확인`}
-      add({ty:'판계 대비',m:ms[pi[0]],mag:Math.abs(d),txt:`${pi.length}개월 내내 판계의 ${Math.round(rs/ps*100)}% · <b>${fmt(d,true)}</b>${note}`},pi.filter(i=>Math.abs(r[i]-p[i])>=Math.max(5000,.15*p[i])).map(i=>['p',i]))}
-    else{const qs={};pi.forEach(i=>{const k=Math.floor(ms[i]/100)+'Q'+Math.ceil(ms[i]%100/3);(qs[k]=qs[k]||[]).push(i)});
+    if(ps&&Math.abs(d)>=Math.max(30000,.25*ps)){let note='';const oi=o.map((v,i)=>v!=null?i:-1).filter(i=>i>=0);if(oi.length){const a=sumA(oi.map(i=>r[i])),b=sumA(oi.map(i=>o[i]));if(b&&Math.abs(a-b)/b<0.02)note=` · ${pU%100}월 롤링과는 거의 같아요 → 판매계획 쪽 확인`}
+      L1.push({q:`${B}${eun(B)} 왜 ${pi.length}개월 내내 판매계획의 ${Math.round(rs/ps*100)}%인가요? (롤링 ${fmt(rs)}개 · 판매계획 ${fmt(ps)}개 · ${fmt(d,true)}개)${note}`,plan:1});pi.forEach(i=>{if(Math.abs(r[i]-p[i])>=Math.max(5000,.15*p[i]))mk.p.push(i)})}
+    else{const qs={};pi.forEach(i=>{const k=Math.ceil(ms[i]%100/3);(qs[Math.floor(ms[i]/100)+'_'+k]=qs[Math.floor(ms[i]/100)+'_'+k]||[]).push(i)});
       for(const [k,ii] of Object.entries(qs)){if(ii.length<3)continue;const a=sumA(ii.map(i=>r[i])),b=sumA(ii.map(i=>p[i])),d=a-b;
-        if(Math.abs(d)>=Math.max(15000,.2*b))add({ty:'분기',m:ms[ii[0]],mag:Math.abs(d),txt:`<b>${k.slice(2)} 판계 대비 ${fmt(d,true)}</b> (${Math.round(a/b*100)}%) · 롤링 ${fmt(a)} / 판계 ${fmt(b)}`},ii.map(i=>['p',i]))}}}
-  // ③ 전월 롤링 · 가이드
-  const gs=S.guides.filter(g=>Number(g.wm)===U&&nmz(g.brand)===B);
-  const ph=[];o.forEach((v,i)=>{if(v==null)return;const d=r[i]-v;const g=gs.filter(x=>Number(x.ym)===ms[i]);const gq=sumA(g.map(x=>x.q));
-    if(Math.abs(d)>=Math.max(5000,.1*Math.max(v,1)))ph.push({i,d,v,g:g.length?gq:null})});
-  if(ph.length===1){const {i,d,v}=ph[0];add({ty:'전월 대비',m:ms[i],mag:Math.abs(d),txt:`${lab(i)} ${pU%100}월 롤링 대비 <b>${fmt(d,true)}</b> (${fmt(v)} → ${fmt(r[i])})${ph[0].g!=null?` · 그중 가이드 ${fmt(ph[0].g,true)}`:''}. 무엇이 ${d>0?'늘었나':'줄었나'}?`},[['o',i]])}
-  else if(ph.length>1){const t=sumA(ph.map(x=>x.d));add({ty:'전월 대비',m:ms[ph[0].i],mag:sumA(ph.map(x=>Math.abs(x.d))),txt:`${pU%100}월 롤링 대비 ${ph.map(x=>`${lab(x.i)} <b>${fmt(x.d,true)}</b>${x.g!=null?` (가이드 ${fmt(x.g,true)})`:''}`).join(' · ')} (합 ${fmt(t,true)}). 무엇이 바뀌었나?`},ph.map(x=>['o',x.i]))}
-  // ④ 차종
-  const bCar=new Set(Q.map(q=>{const m=q.txt.match(/원인 ([^·<(]+?)(?: · |\.|$)/);return m?m[1].trim():''}).filter(Boolean));
-  if(CM){const ch={};
-    for(const [c,a] of Object.entries(cv)){if(sumA(a)<6000)continue;const st=stepOf(a,2000);
-      if(st&&bCar.has(esc(c))){mk.cars[c]=Object.fromEntries(a.map((_,i)=>i).filter(i=>i>=st.k).map(i=>[i,[st.d<0?'a-dn':'a-up',0]]));continue}
-      if(st){ch[c]=st.d;add({ty:'차종 흐름',m:ms[st.k],mag:Math.abs(st.d)*2,car:c,txt:`<b>${esc(c)} ${lab(st.k)}부터 ${st.d<0?'계단 하락':'계단 상승'}</b> · 앞 평균 ${fmt(st.a)} → 뒤 평균 ${fmt(st.b)}${mcCause(c,st.k,Math.sign(st.d))}`},[]);mk.cars[c]=Object.fromEntries(a.map((_,i)=>i).filter(i=>i>=st.k).map(i=>[i,[st.d<0?'a-dn':'a-up',i===st.k?'Q':0]]));continue}
-      const ff=flowFlags(a,2000).filter(x=>!bf.some(y=>y.i===x.i&&Math.sign(y.d)===Math.sign(x.d)));if(!ff.length)continue;
-      const x=ff.sort((u,w)=>Math.abs(w.d)-Math.abs(u.d))[0];const hid=!bf.some(y=>y.i===x.i);
-      add({ty:'차종 흐름',m:ms[x.i],mag:Math.abs(x.d),car:c,txt:`<b>${esc(c)} ${lab(x.i)} ${x.t==='0'?'0':fmt(a[x.i])}</b> · 다른 달 보통 ${fmt(a[x.i]-x.d)}${hid?' · 브랜드 합계엔 안 보임':''}${mcCause(c,x.i,Math.sign(x.d)||-1)}${ff.length>1?` · ${ff.slice(1).map(y=>lab(y.i)).join('·')}도 출렁`:''}`},[]);
-      mk.cars[c]=Object.fromEntries(ff.map(y=>[y.i,[y.d<0?'a-dn':'a-up',y===x?'Q':0]]))}
-    // 차량명 이동
-    for(const [c,a] of Object.entries(cv)){const t=(sumA(a.slice(-3))-sumA(a.slice(0,3)))/3;if(t<2000)continue;
-      const dn=Object.entries(cv).filter(([c2,b])=>c2!==c&&(sumA(b.slice(-3))-sumA(b.slice(0,3)))/3<=-2000&&[...toks(c2)].some(k=>toks(c).has(k)));
-      if(dn.length){add({ty:'차량명',m:ms[0],mag:t*3,car:c,txt:`<b>${dn.map(x=>esc(x[0])).join(' · ')}</b>은 줄고 <b>${esc(c)}</b>는 늘어남. 물량이 빠진 게 아니라 차량명만 옮긴 건지?`},[]);[c,...dn.map(x=>x[0])].forEach(n=>{mk.cars[n]=mk.cars[n]||{}})}}
-    // 규격 교체
-    for(const [c,mm] of Object.entries(CM.mcs)){const L=Object.entries(mm).map(([k,v])=>[k,ms.map(m=>v[m]||0)]);
-      for(const [k,a] of L){const i=a.findIndex(x=>x>=1000);if(i<1||sumA(a.slice(0,i))>0)continue;const dn=L.find(([k2,b])=>k2!==k&&b[i]-b[i-1]<=-500);
-        if(dn){add({ty:'규격 교체',m:ms[i],mag:0,car:c,ref:1,txt:`${esc(c)} · ${esc(dn[0])} 줄고 <b>${esc(k)} 새로 시작</b> (${lab(i)}부터 ${fmt(a[i])}) → 빠진 게 아니라 교체로 보임`},[]);break}}}}
+        if(b&&Math.abs(d)>=Math.max(15000,.2*b)){L1.push({q:`${B} ${k.split('_')[1]}분기 롤링은 판매계획보다 ${fmt(Math.abs(d))}개 ${d<0?'적은데':'많은데'} 왜 그런가요? (롤링 ${fmt(a)}개 · 판매계획 ${fmt(b)}개)`,i:ii[0],qi:ii});ii.forEach(i=>mk.p.push(i))}}}}
+  const gs=S.guides.filter(g=>Number(g.wm)===U&&nmz(g.brand)===B);const ph=[];
+  o.forEach((v,i)=>{if(v==null)return;const d=r[i]-v;if(Math.abs(d)>=Math.max(5000,.1*Math.max(v,1))){const g=gs.filter(x=>Number(x.ym)===ms[i]);ph.push({i,d,g:g.length?sumA(g.map(x=>x.q)):null})}});
+  if(ph.length){const t=sumA(ph.map(x=>x.d));L1.push({q:`${B}${eun(B)} ${pU%100}월 롤링보다 ${ph.map(x=>`${ml(ms[x.i])} ${fmt(x.d,true)}개${x.g!=null?` (가이드 ${fmt(x.g,true)}개 포함)`:''}`).join(' · ')} ${t<0?'줄었':'늘었'}는데 왜 그런가요?`,i:ph[0].i,pi:ph.map(x=>x.i)});ph.forEach(x=>mk.o.push(x.i))}
+  L1.forEach(f=>{if(f.i!=null&&f.sg&&!f.plan&&!f.pi&&!f.qi)f.cause=causeOf(f.i,f.sg)});
+  // 2. 차량
+  if(CM){
+    for(const c of cars){const a=cv[c];if(sumA(a)<6000)continue;const st=stepOf(a,2000);
+      const cov=(i,sg)=>L1.some(f=>f.cause===c&&f.i===i&&f.sg===sg);
+      if(st){const sg=Math.sign(st.d);mk.car[c]=ms.map((_,i)=>i).filter(i=>i>=st.k);if(!cov(st.k,sg))L2.push({q:shiftQ(c,a,st),i:st.k,sg,c,mag:Math.abs(st.d)*2});continue}
+      const ff=flowFlags(a,2000);if(!ff.length)continue;const x=ff.sort((u,w)=>Math.abs(w.d)-Math.abs(u.d))[0];const sg=x.t==='0'?-1:Math.sign(x.d);
+      mk.car[c]=ff.map(y=>y.i);if(!cov(x.i,sg))L2.push({q:flagQ(c,a,x,null),i:x.i,sg,c,mag:Math.abs(x.d)})}
+    for(const c of cars){const a=cv[c];const t=(sumA(a.slice(-3))-sumA(a.slice(0,3)))/3;if(t<2000)continue;
+      const dn=cars.filter(c2=>c2!==c&&(sumA(cv[c2].slice(-3))-sumA(cv[c2].slice(0,3)))/3<=-2000&&[...toks(c2)].some(k=>toks(c).has(k)));
+      if(dn.length){for(let z=L2.length-1;z>=0;z--)if(!L2[z].name&&[c,...dn].includes(L2[z].c))L2.splice(z,1);L2.push({mag:t*6,q:`${dn.join(' · ')}${eun(dn.at(-1))} 줄고 "${c}"${eun(c)} 늘었는데, 차량명만 바꿔 적은 건가요? (${c} ${ml(ms[0])} ${fmt(a[0])}개 → ${ml(ms[N-1])} ${fmt(a[N-1])}개)`,c,name:1});[c,...dn].forEach(n=>{mk.car[n]=mk.car[n]||[]})}}}
+  L2.sort((a,b)=>(b.mag||0)-(a.mag||0));
+  const info2=[];
+  if(CM){const cz=L1.filter(f=>f.cause);if(cars.length===1&&cz.length)info2.push(`차종은 ${cars[0]} 하나뿐이에요`);else cz.forEach(f=>info2.push(`${B} ${ml(ms[f.i])} 변화는 대부분 ${f.cause}에서 나왔어요 (${ml(ms[f.i])} ${fmt(cv[f.cause][f.i])}개)`));cz.forEach(f=>{mk.car[f.cause]=mk.car[f.cause]||[];if(!mk.car[f.cause].includes(f.i))mk.car[f.cause].push(f.i)});
+    if(!L2.length&&!cz.length){if(cars.length===1)info2.push(`차종은 ${cars[0]} 하나뿐이에요`+(L1.some(f=>f.plan)?'. 판매계획엔 다른 차종이 있나요?':''));else if(L1.some(f=>f.plan))info2.push(`롤링 차종: ${cars.slice(0,4).join(' · ')}${cars.length>4?` 외 ${cars.length-4}개`:''}`);else info2.push('차종별로는 특이사항 없어요')}}
+  const carRows=[...new Set([...L2.map(f=>f.c),...Object.keys(mk.car),...cars])].filter(Boolean).slice(0,Math.max(5,Object.keys(mk.car).length));
+  // 3. M-code
+  const tgt=L2.find(f=>!f.name)||L1.find(f=>f.cause)||L2[0]||null;const main=tgt?(tgt.c||tgt.cause):cars[0];const info3=[];let mcRows=[];
+  if(CM&&main&&CM.mcs[main]){const L=Object.entries(CM.mcs[main]).map(([k,v])=>[k,ms.map(m=>v[m]||0)]).sort((a,b)=>sumA(b[1])-sumA(a[1]));mcRows=L.slice(0,4);
+    let rep=null;for(const [k,a] of L){const i=a.findIndex(x=>x>=1000);if(i<1||sumA(a.slice(0,i))>0)continue;const d=L.find(([k2,b])=>k2!==k&&b[i]-b[i-1]<=-500);if(d){rep={k,i,old:d[0],v:a[i]};break}}
+    if(rep){L3.push({q:`${rep.old}${eun(rep.old)} 줄고 ${rep.k}가 ${ml(ms[rep.i])}부터 새로 시작했어요 (${fmt(rep.v)}개) → 빠진 게 아니라 규격 교체로 보여요`,ref:1});mk.mc[rep.k]=[rep.i];mk.mc[rep.old]=[rep.i];if(!mcRows.some(x=>x[0]===rep.k))mcRows.push(L.find(x=>x[0]===rep.k));if(!mcRows.some(x=>x[0]===rep.old))mcRows.push(L.find(x=>x[0]===rep.old))}
+    else if(tgt&&tgt.i!=null){const i=tgt.i,sg=tgt.sg||-1;const mv=L.map(([k,a])=>[k,a,i>0?a[i]-a[i-1]:dev(a,i)]).filter(x=>Math.sign(x[2])===sg&&Math.abs(x[2])>=500).sort((a,b)=>Math.abs(b[2])-Math.abs(a[2])).slice(0,3);
+      mv.forEach(([k])=>{mk.mc[k]=[i];if(!mcRows.some(x=>x[0]===k))mcRows.push(L.find(x=>x[0]===k))});
+      if(L.length===1)info3.push(`규격은 ${L[0][0]} 하나예요`);
+      else if(mv.length)info3.push(`${main} ${ml(ms[i])}: ${mv.map(x=>`${x[0]} ${fmt(x[2],true)}개`).join(' · ')} → ${mv.length>1?'규격들이 같이':'이 규격이'} ${sg<0?'줄었':'늘었'}어요`);
+      else info3.push('M-code별로는 특이사항 없어요')}
+    else info3.push(L.length===1?`규격은 ${L[0][0]} 하나예요`:`규격 ${L.length}개 · 특이사항 없어요`)}
   // 답 연결
   const iss=S.issues.filter(i=>!i.resolved&&i.src!=='사유 없음'&&nmz(i.brand)===B);
-  Q.forEach(q=>{if(q.ref){q.ans='참고';return}const hit=iss.find(i=>{const a=Number(i.m0)||0,b=Number(i.m1)||a;return a?(q.m>=a&&q.m<=(b||a)):false});if(hit)q.ans=`${hit.title}${hit.sit?' · '+hit.sit:''} (이슈 ${md(hit.date)})`});
-  Q.sort((a,b)=>(!!a.ans)-(!!b.ans)||b.mag-a.mag);
-  Q.forEach((q,n)=>{q.n=n+1;q.marks.forEach(([row,i])=>{(mk[row][i]=mk[row][i]||[]).push(q.n)});if(q.car&&mk.cars[q.car]){for(const k in mk.cars[q.car])if(mk.cars[q.car][k][1]==='Q')mk.cars[q.car][k][1]=q.n}});
-  return{B,U,pU,ms,r,p,o,Q,mk,cv,hasCars:!!CM,open:Q.filter(q=>!q.ans).length}}
+  const dirOf=i=>{const t=(i.title||'')+' '+(i.sit||'');if(/증가|확대|호조|늘|상향|추가/.test(t))return 1;if(/감소|축소|연기|문제|미반영|중단|하향|적은|줄|\b0\b|0개|MR 0/.test(t))return -1;return 0};
+  const ansOf=f=>{const ii=f.pi||f.qi||(f.i!=null?[f.i]:null);if(!ii)return null;const sg=f.sg||(f.pi?Math.sign(sumA(f.pi.map(i=>r[i]-(o[i]||0)))):0);
+    const C=iss.map(i=>{const a=Number(i.m0)||0,b=Number(i.m1)||a;if(!a||!ii.some(k=>ms[k]>=a&&ms[k]<=b))return null;const t=(i.title||'')+' '+(i.sit||'');const cm=f.c?[...toks(f.c)].some(k=>t.toLowerCase().includes(k)):false;
+      const d=dirOf(i);if(sg&&d&&d!==sg)return null;const len=(Math.floor(b/100)*12+b%100)-(Math.floor(a/100)*12+a%100)+1;if(f.c&&!cm&&len>2)return null;return{i,score:(cm?0:10)+len-(String(i.date||'')>'2026-12-15'?0.5:0)}}).filter(Boolean).sort((x,y)=>x.score-y.score);
+    const h=C[0]&&C[0].i;return h?`${h.title}${h.status?' · '+h.status:''} (${String(h.src||'').replace(/\s*\(.*?\)/g,'')} ${md(h.date)})`:null};
+  [...L1,...L2].forEach(f=>{f.ans=ansOf(f)});
+  const open=[...L1,...L2].filter(f=>!f.ans).length,ans=[...L1,...L2].filter(f=>f.ans).length;
+  return{B,U,pU,ms,r,p,o,L1,L2,L3,info2,info3,mk,cv,carRows,main,mcRows,hasCars:!!CM,open,ans,n:L1.length+L2.length+L3.length}}
 function vAsk(){
   const U=latestU();if(!U)return'<div class="card empty">롤링 파일을 올리면 브랜드별로 여쭤보실 포인트를 자동으로 찾습니다.</div>';
-  const all=brands().map(b=>askFor(U,b));const L=all.filter(x=>x.Q.length).sort((a,b)=>b.open-a.open||sumA(b.Q.map(q=>q.mag))-sumA(a.Q.map(q=>q.mag)));const none=all.filter(x=>!x.Q.length);
-  const tot=sumA(L.map(x=>x.open));const r0=S.rolls[U];
-  const top=`<div class="card" style="padding:12px 16px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><div><b style="font-size:16px">여쭤보실 포인트 · ${U%100}월 작성 롤링</b><div class="s12 muted">기준 파일 ${esc(r0.file)} · ${esc(md(r0.at))} 올림 · 판매계획 · ${all[0]&&all[0].pU?all[0].pU%100+'월 롤링':'전월 롤링 없음'} · 가이드 · 이슈 트래커와 비교</div></div><div class="s13">브랜드 ${L.length}개 · <b style="color:#9B241B">확인 필요 ${tot}</b> · 답 있음 ${sumA(L.map(x=>x.Q.filter(q=>q.ans&&q.ans!=='참고').length))}</div></div>`;
-  const pills=`<div class="pills"><button class="pill ${ASK==='전체'?'on':''}" data-ak="전체">전체 · 확인 필요 순</button>${L.map(x=>`<button class="pill ${ASK===x.B?'on':''}" data-ak="${esc(x.B)}">${esc(x.B)} <b style="color:${ASK===x.B?'#FFB4AE':'#B23B3B'}">${x.open||''}</b></button>`).join('')}</div>`;
-  const show=ASK==='전체'?L:L.filter(x=>x.B===ASK);
-  const ms=all[0]?all[0].ms:[];const gc=`grid-template-columns:104px repeat(${ms.length},minmax(0,1fr))`;
-  const cl=(v,b)=>{if(v==null||b==null||!b)return'a-n';const x=(v-b)/b;return x<=-0.15?'a-dnl':x>=0.15?'a-upl':'a-n'};
-  const qb=a=>a&&a.length?`<span class="qb">Q${a.join('·Q')}</span>`:'';
-  const card=x=>{const own=nim(ownerOf(x.B));const op=x.Q.filter(q=>!q.ans),an=x.Q.filter(q=>q.ans&&q.ans!=='참고'),rf=x.Q.filter(q=>q.ans==='참고');
-    const qrow=q=>`<div class="aq"><span class="aqn">Q${q.n}</span><div><span class="aty">${esc(q.ty)}</span>${q.txt}${q.ans&&q.ans!=='참고'?`<div class="s12 muted" style="margin-top:2px">→ ${esc(q.ans)}</div>`:''}</div><span class="chip" style="${!q.ans?'background:#FBE3E1;color:#9B241B':q.ans==='참고'?'background:#EEF0F4;color:#4A5160':'background:#E3F5EA;color:#1E5C38'}">${!q.ans?'확인 필요':q.ans==='참고'?'참고':'답 있음'}</span></div>`;
-    const shown=x.Q.slice(0,3),rest=x.Q.slice(3);
-    let g=`<div class="ak" style="${gc}"><div class="mh"></div>${x.ms.map(m=>`<div class="mh">${ymLab(m)}</div>`).join('')}`;
-    g+=`<div class="lb">판매계획</div>${x.p.map((v,i)=>`<div class="a-pl">${v==null?'–':fmt(v)}${qb(x.mk.p[i])}</div>`).join('')}`;
-    if(x.pU)g+=`<div class="lb">${x.pU%100}월 롤링</div>${x.o.map((v,i)=>`<div class="${v==null?'a-n':'a-old'}">${v==null?'새 달':fmt(v)}</div>`).join('')}`;
-    g+=`<div class="lb">${x.U%100}월 롤링</div>${x.r.map((v,i)=>{const f=x.Q.find(q=>q.marks.some(([rw,j])=>rw==='r'&&j===i));return`<div class="${f?((f.dir>0||(f.dir===0&&v>med(x.r)))?'a-up':'a-dn'):'a-new'}">${fmt(v)}${qb(x.mk.r[i])}</div>`}).join('')}`;
-    g+=`<div class="lb">판계 대비</div>${x.r.map((v,i)=>`<div class="${cl(v,x.p[i])}">${x.p[i]==null?'–':fmt(v-x.p[i],true)}</div>`).join('')}`;
-    if(x.pU)g+=`<div class="lb">전월 대비</div>${x.r.map((v,i)=>x.o[i]==null?'<div class="a-n">새 달</div>':`<div class="${cl(v,x.o[i])}">${fmt(v-x.o[i],true)}${qb(x.mk.o[i])}</div>`).join('')}`;
-    const cs=Object.keys(x.mk.cars);if(cs.length){g+=`<div class="lb s12" style="grid-column:1 / -1;color:#6B7280;padding-top:8px">차종 (흐름이 튄 것만)</div>`;
-      cs.forEach(c=>{const a=x.cv[c]||[];const m=x.mk.cars[c];g+=`<div class="lb s12" style="font-weight:600">└ ${esc(c)}</div>${x.ms.map((_,i)=>{const z=m[i];return`<div class="${z?z[0]:'a-n'}">${fmt(a[i]||0)}${z&&z[1]&&z[1]!=='Q'?`<span class="qb">Q${z[1]}</span>`:''}</div>`}).join('')}`})}
-    else if(!x.hasCars)g+=`<div class="s12 muted" style="grid-column:1 / -1;text-align:left;padding-top:6px">차종 자료 없음 · 롤링 파일을 다시 올리면 차종 · M-code까지 봅니다</div>`;
-    g+='</div>';
-    return`<div class="card"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><div><b style="font-size:18px">${esc(x.B)}</b> <span class="s12 muted">${esc(own)}</span></div><div style="display:flex;gap:6px;align-items:center"><span class="chip" style="background:#FBE3E1;color:#9B241B">확인 필요 ${op.length}</span><span class="chip" style="background:#E3F5EA;color:#1E5C38">답 있음 ${an.length}</span>${rf.length?`<span class="chip" style="background:#EEF0F4;color:#4A5160">참고 ${rf.length}</span>`:''}<button class="mini" data-akcp="${esc(x.B)}">질문 복사</button></div></div>
-    <div style="margin-top:6px">${shown.map(qrow).join('')}${rest.length?`<details><summary class="s12 muted" style="cursor:pointer;padding:6px 0">나머지 ${rest.length}개 펼치기</summary>${rest.map(qrow).join('')}</details>`:''}</div>
-    <div style="border-top:1px solid #EEF0F4;margin-top:6px;padding-top:8px">${g}</div></div>`};
-  window._askL=L;
-  return top+pills+show.map(card).join('')+(none.length&&ASK==='전체'?`<div class="card s13 muted">특이사항 없음 · ${none.map(x=>esc(x.B)).join(' · ')}</div>`:'')+`<div class="s12 muted">노란 Q = 그 질문의 근거 칸 · 빨강 꺼짐 / 파랑 튐 · 연한 색 = 판계 · 전월보다 15% 이상 차이 · 질문은 브랜드당 3개까지 보이고 나머지는 접힘 · 이슈 트래커에 같은 달 사유가 있으면 "답 있음"</div>`}
+  const r0=S.rolls[U];const all=brands().map(b=>askFor(U,b));
+  const L=all.filter(x=>x.n).sort((a,b)=>b.open-a.open||b.ans-a.ans||sumA(b.r)-sumA(a.r));const none=all.filter(x=>!x.n);
+  if(!ASK||!L.some(x=>x.B===ASK))ASK=L[0]?L[0].B:null;window._askL=L;
+  const top=`<div class="card" style="padding:12px 16px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><div><b style="font-size:16px">여쭤보실 포인트 · ${U%100}월 작성 롤링</b><div class="s12 muted">기준 파일 ${esc(r0.file)} · ${esc(md(r0.at))} 올림 · 판매계획 · ${L[0]&&L[0].pU?L[0].pU%100+'월 롤링':'전월 롤링 없음'} · 이슈 트래커와 비교 · 카드를 누르면 브랜드 → 차량 → M-code 순서로 보입니다</div></div><div class="s13">브랜드 ${L.length}개 · <b style="color:#9B241B">확인 필요 ${sumA(L.map(x=>x.open))}</b> · 답 있음 ${sumA(L.map(x=>x.ans))}</div></div>`;
+  if(!r0.cars)return top+'<div class="card empty">차종 자료가 없는 롤링입니다. 롤링 파일을 한 번 다시 올려 주세요 (차종 · M-code까지 읽습니다).</div>';
+  const cards=`<div class="abg">${L.map(x=>`<button class="abc ${x.B===ASK?'on':''}" data-ak="${esc(x.B)}"><b style="font-size:14.5px">${esc(x.B)}</b><div class="s12 muted" style="min-height:16px">${esc(nim(ownerOf(x.B)))}</div><div class="am6">${x.r.map((v,i)=>`<span style="background:${x.mk.r.includes(i)?'#C2413A':'#16181D'}"></span>`).join('')}</div><div style="margin-top:7px">${x.open?`<span class="chip" style="background:#FBE3E1;color:#9B241B">확인 필요 ${x.open}</span>`:''} ${x.ans?`<span class="chip" style="background:#E3F5EA;color:#1E5C38">답 있음 ${x.ans}</span>`:''}${!x.open&&!x.ans?'<span class="chip" style="background:#EEF0F4;color:#4A5160">참고</span>':''}</div></button>`).join('')}</div>`;
+  const x=L.find(y=>y.B===ASK);if(!x)return top+'<div class="card empty">이번 롤링에서는 여쭤보실 포인트가 없습니다.</div>';
+  const gc=`grid-template-columns:120px repeat(${x.ms.length},minmax(0,1fr))`;
+  const hdr=`<div class="mh"></div>${x.ms.map(m=>`<div class="mh">${ymLab(m)}</div>`).join('')}`;
+  const row=(lb,a,cls,mks,lc)=>`<div class="lb">${esc(lb)}</div>${a.map((v,i)=>v==null?'<div class="a-n">–</div>':`<div class="${mks&&mks.includes(i)?(lc||'a-dn'):cls}">${fmt(v)}</div>`).join('')}`;
+  const st=f=>f.ref?'<span class="chip" style="background:#EEF0F4;color:#4A5160">참고</span>':f.ans?'<span class="chip" style="background:#E3F5EA;color:#1E5C38">답 있음</span>':'<span class="chip" style="background:#FBE3E1;color:#9B241B">확인 필요</span>';
+  const bub=(f)=>`<div class="aqr"><span class="abub">${esc(f.q)}</span>${st(f)}</div>${f.ans?`<div class="aans">→ ${esc(f.ans)}</div>`:''}`;
+  const inf=s=>`<div class="aqr"><span class="abub ainf">${esc(s)}</span></div>`;
+  const box=(n,t,qs,grid)=>`<div class="abox"><div style="display:flex;align-items:center;gap:8px;margin-bottom:4px"><span class="alv alv${n}">${n}. ${t}</span></div>${qs}<div class="ak" style="${gc};margin-top:8px">${hdr}${grid}</div></div>`;
+  const b1=box(1,'브랜드 · '+esc(x.B),(x.L1.length?x.L1.map(bub).join(''):inf(`${x.B} 합계는 크게 변하지 않았는데, 차종별로 보면 크게 바뀐 게 있어요 ↓`)),
+    row('판매계획',x.p,'a-pl',x.mk.p,'a-plx')+(x.pU?row(`${x.pU%100}월 롤링`,x.o,'a-old',x.mk.o,'a-oldx'):'')+row(`${x.U%100}월 롤링`,x.r,'a-new',x.mk.r));
+  const b2=box(2,'차량',x.L2.slice(0,3).map(bub).join('')+(x.L2.length>3?`<details><summary class="s12 muted" style="cursor:pointer;padding:6px 2px">차종 질문 ${x.L2.length-3}개 더 보기</summary>${x.L2.slice(3).map(bub).join('')}</details>`:'')+x.info2.map(inf).join(''),x.carRows.map(c=>row(c,x.cv[c]||x.ms.map(()=>0),'a-new',x.mk.car[c]||[])).join(''));
+  const b3=x.main?box(3,'M-code · '+esc(x.main),x.L3.map(bub).join('')+x.info3.map(inf).join(''),x.mcRows.map(([k,a])=>row(k,a,'a-new',x.mk.mc[k]||[])).join('')):'';
+  const head=`<div class="card" style="padding:14px 18px"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><div><b style="font-size:19px">${esc(x.B)}</b> <span class="s13 muted">${esc(nim(ownerOf(x.B)))}</span></div><button class="mini" data-akcp="${esc(x.B)}">질문 복사</button></div>${b1}${b2}${b3}</div>`;
+  return top+cards+head+(none.length?`<div class="card s13 muted">특이사항 없음 · ${none.map(y=>esc(y.B)).join(' · ')}</div>`:'')+`<div class="s12 muted">빨강 = 물어볼 칸 · 노란 말풍선 = 질문 · 회색 말풍선 = 참고 설명 · 이슈 트래커에 같은 브랜드 · 같은 달 사유가 있으면 "답 있음"</div>`}
 $('view').addEventListener('click',async e=>{const a=e.target.closest('[data-ak]');if(a){ASK=a.dataset.ak;render();return}
   const c=e.target.closest('[data-akcp]');if(c){const x=(window._askL||[]).find(y=>y.B===c.dataset.akcp);if(!x)return;
-    const t=`[${x.B}] ${x.U%100}월 작성 롤링 관련 확인 부탁드립니다.\n`+x.Q.filter(q=>!q.ans).map((q,i)=>`${i+1}. ${q.txt.replace(/<[^>]+>/g,'').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#39;/g,"'")}`).join('\n');
+    const qs=[...x.L1,...x.L2].filter(f=>!f.ans).map(f=>f.q);
+    const t=`[${x.B}] ${x.U%100}월 작성 롤링 확인 부탁드립니다.\n`+(qs.length?qs.map((q,i)=>`${i+1}. ${q}`).join('\n'):'(확인 필요 질문 없음)');
     try{await navigator.clipboard.writeText(t);c.textContent='복사됨 ✓'}catch(_){const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');c.textContent='복사됨 ✓'}catch(__){prompt('복사해서 쓰세요',t)}ta.remove()}
     setTimeout(()=>{c.textContent='질문 복사'},1500)}});
 
@@ -649,20 +674,95 @@ function vFc(){
 const SRCC=s=>/예상 사유|담당자/.test(s)?'background:#E6ECFF;color:#1F3FA8':/실적보고/.test(s)?'background:#EFE6FF;color:#5B2BA8':/Teams|메일|메시지/.test(s)?'background:#FFF1D6;color:#7A4A00':'background:#EEF0F4;color:#4A5160';
 const STC={'반영':'st-ok','미반영':'st-miss','확인 필요':'st-ck'};
 const TGC={'롤링':'background:#E6ECFF;color:#1F3FA8','예상실적':'background:#E3F5EA;color:#1E5C38','둘 다':'background:#16181D;color:#fff'};
+/* 이슈 트래커 · 조정 내역 표 */
+const qsOf=i=>{if(i.qs&&Object.keys(i.qs).length)return i.qs;const m0=Number(i.m0)||0;if(!m0)return null;const o={};const re=/(\d{1,2})월\s*([\d.,]+)\s*천/g;let x;
+  while((x=re.exec(i.sit||''))){const mo=Number(x[1]);const y=Math.floor(m0/100)+(mo<m0%100?1:0);o[y*100+mo]=Math.round(parseFloat(x[2].replace(/,/g,''))*1000)}return Object.keys(o).length?o:null};
 function vIss(){
-  const all=S.issues.filter(i=>ISS.mode==='open'?!i.resolved:i.resolved);
-  const cand=i=>!i.resolved&&i.m1&&Number(i.m1)<CUR;
-  const L=all.filter(i=>(ISS.imp==='전체'||i.impact===ISS.imp)&&(ISS.st==='전체'||i.status===ISS.st));
-  const cnt=f=>all.filter(f).length;
-  const top=`<div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap"><div class="tog" id="issMode"><button data-m="open" class="${ISS.mode==='open'?'on':''}">진행 중<small>${S.issues.filter(i=>!i.resolved).length}</small></button><button data-m="done" class="${ISS.mode==='done'?'on':''}">해소<small>${S.issues.filter(i=>i.resolved).length}</small></button></div><button class="btn dark" data-newi="1">+ 이슈 추가</button>
-   <div class="pills"><span class="s12 muted">영향</span>${['전체','롤링','예상실적','둘 다'].map(k=>`<button class="pill ${ISS.imp===k?'on':''}" data-imp="${k}">${k} ${k==='전체'?all.length:cnt(i=>i.impact===k)}</button>`).join('')}
-   <span class="s12 muted" style="margin-left:8px">상태</span>${['전체','확인 필요','미반영','반영'].map(k=>`<button class="pill ${ISS.st===k?'on':''}" data-st="${k}">${k}${k==='전체'?'':' '+cnt(i=>i.status===k)}</button>`).join('')}</div></div>`;
-  if(!L.length)return top+`<div class="card empty">${ISS.mode==='open'?'진행 중인 이슈가 없습니다. 캡처 · 실적보고 · Teams 사유를 올리면 여기 쌓입니다.':'해소된 이슈가 없습니다. 진행 중 목록에서 [해소]를 누르면 이쪽으로 옵니다.'}</div>`;
-  const grp={};L.forEach(i=>(grp[i.src]=grp[i.src]||[]).push(i));
-  const order=Object.keys(grp).sort((a,b)=>(a==='사유 없음')-(b==='사유 없음')||String(grp[a][0].date).localeCompare(String(grp[b][0].date)));
-  const desc=s=>s==='사유 없음'?'숫자는 크게 바뀌었는데 어디에도 사유가 없는 것':/예상 사유/.test(s)?'담당자님이 예상실적 피벗에 쓴 것':/실적보고/.test(s)?'실적보고에 들어간 내용':/Teams|메시지/.test(s)?'팀 메시지로 들어온 소식':'';
-  return top+order.map(s=>`<div class="card"><div style="display:flex;gap:8px;align-items:center">${s==='사유 없음'?'<span class="stt st-ck" style="cursor:default">사유 없음</span>':`<span class="src" style="${SRCC(s)}">${esc(s)}</span>`}<span class="s12 muted">${esc(desc(s))}</span><b style="margin-left:auto">${grp[s].length}건</b></div>
-   ${grp[s].map(i=>`<div class="irow"><div><b style="font-size:15px">${esc(i.brand)}</b><div class="s12 muted">${esc(nim(ownerOf(i.brand)||i.owner))}</div></div><b class="s13">${esc(i.title)}${cand(i)?' <span class="chip" style="background:#E3F5EA;color:#1E5C38">해소 후보</span>':''}</b><span class="s13">${esc(i.sit)}${i.m0?` <span class="muted">(${esc(ymLab(i.m0))}${i.m1&&i.m1!=i.m0?'~'+esc(ymLab(i.m1)):''})</span>`:''}</span><span class="stt" style="${TGC[i.impact]||''};cursor:default">${esc(i.impact)}</span><button class="stt ${STC[i.status]||'st-ok'}" data-cyc="${esc(i.id)}" title="눌러서 상태 바꾸기">${esc(i.status)}</button><button class="mini" data-res="${esc(i.id)}">${i.resolved?'되돌리기':'해소'}</button><button class="mini" data-edi="${esc(i.id)}">수정</button></div>`).join('')}</div>`).join('')+`<div class="s12 muted">상태를 누르면 확인 필요 → 미반영 → 반영 순으로 바뀝니다 · 영향 달이 지난 이슈는 "해소 후보"로 표시 · 담당은 최신 롤링 파일 기준</div>`}
+  const U=latestU();const wms=[...new Set([...(U?[U]:[]),...S.guides.map(g=>Number(g.wm)).filter(Boolean)])].sort((a,b)=>b-a);
+  if(!ISS.wm||!wms.includes(ISS.wm))ISS.wm=wms[0]||CUR;const W=ISS.wm;
+  const ms=S.rolls[W]?S.rolls[W].months:[1,2,3,4,5,6].map(k=>addM(W,k));
+  const inR=i=>{const a=Number(i.m0)||0,b=Number(i.m1)||a;return!a||ms.some(m=>m>=a&&m<=b)};
+  const pool=S.issues.filter(i=>ISS.mode==='open'?!i.resolved:i.resolved);
+  const IS=pool.filter(inR),OUT=pool.filter(i=>!inR(i));
+  const GS=ISS.mode==='open'?S.guides.filter(g=>Number(g.wm)===W):[];
+  const gg={};GS.forEach(g=>{const k=g.brand+'|'+(g.label||g.brand);(gg[k]=gg[k]||{brand:g.brand,label:g.label||g.brand,q:{},src:g.src,date:g.date,ids:[]});gg[k].q[g.ym]=(gg[k].q[g.ym]||0)+g.q;gg[k].ids.push(g.id)});
+  const SC={'미반영':['#FBE3E1','#9B241B'],'확인 필요':['#FFF1D6','#7A4A00'],'반영':['#E3F5EA','#1E5C38'],'조정':['#EEF0F4','#4A5160']};
+  const ord={'미반영':0,'확인 필요':1,'반영':3};
+  const cells=(q,a,b,stt)=>ms.map(m=>{const v=q&&q[m];if(v!=null)return`<td class="itc" style="background:${stt==='조정'?(v<0?'#C2413A':'#2F5BD3'):SC[stt][0]};color:${stt==='조정'?'#fff':SC[stt][1]}">${fmt(v,stt==='조정')}</td>`;
+    const inr=a&&m>=a&&m<=(b||a);return inr&&!q?`<td class="itc" style="background:${SC[stt][0]}"></td>`:'<td class="itc" style="background:#F6F7F9"></td>'}).join('');
+  const srcS=(s,d)=>{const t=String(s||'').replace(/\s*\(.*?\)\s*/g,' ').trim().slice(0,22);return`<span class="s12 muted">${esc(t)}${d&&!t.includes(md(d))?' · '+esc(md(d)):''}</span>`};
+  const iRow=i=>{const q=qsOf(i);return`<tr><td class="l"><b>${esc(i.brand)}</b><div class="s12 muted">${esc(nim(ownerOf(i.brand)||i.owner))}</div></td><td class="l">${esc(i.title)}</td>${cells(q,Number(i.m0)||0,Number(i.m1)||0,i.status||'확인 필요')}<td style="text-align:center"><button class="stt ${STC[i.status]||'st-ok'}" data-cyc="${esc(i.id)}" title="눌러서 상태 바꾸기">${esc(i.status)}</button></td><td class="l">${srcS(i.src,i.date)}</td><td style="text-align:right;white-space:nowrap"><button class="mini" data-edi="${esc(i.id)}">수정</button> <button class="mini" data-res="${esc(i.id)}">${i.resolved?'되돌리기':'해소'}</button></td></tr>`};
+  const gRow=g=>`<tr><td class="l"><b>${esc(g.brand)}</b><div class="s12 muted">${esc(nim(ownerOf(g.brand)))}</div></td><td class="l">${esc(String(g.label).replace(new RegExp('^'+String(g.brand).split(' ')[0]+'\\s*'),'')||g.label)}</td>${cells(g.q,0,0,'조정')}<td style="text-align:center"><span class="stt" style="background:#EEF0F4;color:#4A5160;cursor:default">조정</span></td><td class="l">${srcS(g.src,g.date)}</td><td style="text-align:right"><button class="mini" data-gm="1">수정</button></td></tr>`;
+  const sortI=a=>a.sort((x,y)=>(ord[x.status]??2)-(ord[y.status]??2)||String(x.brand).localeCompare(String(y.brand)));
+  const A=sortI(IS.filter(i=>i.status!=='반영')),Bk=sortI(IS.filter(i=>i.status==='반영'));
+  const tg=ms.map(m=>sumA(GS.filter(g=>Number(g.ym)===m).map(g=>g.q)));const tu=ms.map(m=>sumA(IS.filter(i=>i.status==='미반영').map(i=>(qsOf(i)||{})[m]||0)));
+  const R=S.rolls[W]?rollBy(W,'전체'):null;
+  const tot=(lb,a,bg,fg,sg)=>`<tr class="itt"><td class="l" colspan="2"><b>${lb}</b></td>${a.map(v=>`<td class="itc" style="background:${v?bg:'#F6F7F9'};color:${v?fg:'#9AA1AD'}">${v?fmt(v,sg):'–'}</td>`).join('')}<td colspan="3"></td></tr>`;
+  const top=`<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><div class="tog" id="issMode"><button data-m="open" class="${ISS.mode==='open'?'on':''}">진행 중<small>${S.issues.filter(i=>!i.resolved).length}</small></button><button data-m="done" class="${ISS.mode==='done'?'on':''}">해소<small>${S.issues.filter(i=>i.resolved).length}</small></button></div>
+   <div class="pills"><span class="s12 muted">작성월</span>${wms.map(w=>`<button class="pill ${w===W?'on':''}" data-iw="${w}">${w%100}월 작성</button>`).join('')}</div>
+   <span style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap"><button class="btn dark" data-paste="1">Teams 조정 내역 붙여넣기</button><button class="btn" data-newi="1">+ 이슈 추가</button><button class="btn" data-gm="1">가이드 추가 · 수정</button></span></div>`;
+  const body=A.length+Bk.length+Object.keys(gg).length?`<div class="card" style="overflow-x:auto"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b style="font-size:16px">${W%100}월 작성 롤링 · 조정 내역</b><span class="s12 muted">${ymLab(ms[0])}~${ymLab(ms.at(-1))} · 단위 개 · 미반영 = 롤링에 안 넣은 수량 · 조정 = 가이드로 줄이거나 늘린 수량</span></div>
+   <table class="itb"><colgroup><col style="width:120px"><col style="width:170px">${ms.map(()=>'<col>').join('')}<col style="width:84px"><col style="width:150px"><col style="width:104px"></colgroup>
+   <tr><th class="l">브랜드</th><th class="l">내용</th>${ms.map(m=>`<th>${ymLab(m)}</th>`).join('')}<th>구분</th><th class="l">출처</th><th></th></tr>
+   ${A.map(iRow).join('')}${Object.values(gg).map(gRow).join('')}${Bk.map(iRow).join('')}
+   ${tu.some(Boolean)?tot('미반영 합계',tu,'#FBE3E1','#9B241B',false):''}${tg.some(Boolean)?tot('조정 합계',tg,'#C2413A','#fff',true):''}${R&&ISS.mode==='open'?`<tr class="itt"><td class="l" colspan="2"><b>${W%100}월 최종 롤링</b></td>${ms.map(m=>`<td class="itc" style="background:#16181D;color:#fff">${fmt(R[m]||0)}</td>`).join('')}<td colspan="3"></td></tr>`:''}</table></div>`
+   :`<div class="card empty">${ISS.mode==='open'?`${W%100}월 작성 롤링의 조정 내역이 없습니다. [Teams 조정 내역 붙여넣기]로 공지 글을 넣어 주세요.`:'해소된 이슈가 없습니다.'}</div>`;
+  const out=OUT.length?`<details class="card"><summary class="s13" style="cursor:pointer"><b>이 기간 밖 이슈 ${OUT.length}건</b> <span class="muted">(${ymLab(ms[0])}~${ymLab(ms.at(-1))}와 겹치지 않음)</span></summary><table class="itb" style="margin-top:6px">${OUT.map(i=>`<tr><td class="l" style="width:120px"><b>${esc(i.brand)}</b></td><td class="l">${esc(i.title)}</td><td class="l s12">${i.m0?esc(ymLab(i.m0))+(i.m1&&i.m1!=i.m0?'~'+esc(ymLab(i.m1)):''):''}</td><td><button class="stt ${STC[i.status]||'st-ok'}" data-cyc="${esc(i.id)}">${esc(i.status)}</button></td><td class="l">${srcS(i.src,i.date)}</td><td style="text-align:right;white-space:nowrap"><button class="mini" data-edi="${esc(i.id)}">수정</button> <button class="mini" data-res="${esc(i.id)}">${i.resolved?'되돌리기':'해소'}</button></td></tr>`).join('')}</table></details>`:'';
+  return top+body+out+`<div class="s12 muted">구분을 누르면 확인 필요 → 미반영 → 반영 순으로 바뀝니다 · 조정 줄 [수정]은 가이드 목록이 열립니다 · 달별 수량은 이슈 [수정]에서 넣을 수 있습니다</div>`}
+$('view').addEventListener('click',e=>{const w=e.target.closest('[data-iw]');if(w){ISS.wm=Number(w.dataset.iw);render();return}if(e.target.closest('[data-paste]'))pasteForm()});
+
+/* Teams 조정 내역 붙여넣기 */
+const NUMQ=/([+\-−]?\s*\d[\d,]*(?:\.\d+)?)\s*(천|만)\s*개/;
+const stripP=t=>t.replace(/(은|는|이|가|의)$/,'');
+function guessBrand(tok){const t=stripP(String(tok||'')).toLowerCase();if(!t)return'';const al=S.alias||{};if(al[t])return al[t];const bs=brands();
+  return bs.find(b=>b.toLowerCase()===t)||bs.find(b=>b.toLowerCase().split(/\s+/)[0]===t)||bs.find(b=>b.toLowerCase().startsWith(t))||''}
+function parseTeams(txt){const out=[];let cur=null;
+  for(const raw of String(txt).split(/\r?\n/)){const l=raw.trim();if(!l)continue;
+    const h=l.match(/^\d+\)\s*'?(\d{2,4})년\s*(\d{1,2})월\s*\(?\s*([\d,]+)?/);
+    if(h){const y=Number(h[1])<100?2000+Number(h[1]):Number(h[1]);cur={ym:y*100+Number(h[2]),total:h[3]?Number(h[3].replace(/,/g,'')):null,items:[]};out.push(cur);continue}
+    if(!cur||!/^[-※•·*]/.test(l))continue;
+    const memo=/^※/.test(l);const t=l.replace(/^[-※•·*]\s*/,'');const m=t.match(NUMQ);
+    const tok=t.split(/\s+/)[0];
+    if(m&&!memo){const q=Math.round(parseFloat(m[1].replace(/[\s,]/g,'').replace('−','-'))*(m[2]==='만'?10000:1000));
+      const kind=/미반영/.test(t)?'미반영':'조정';const label=t.slice(0,m.index).replace(/\s*(조정|미반영)\s*$/,'').trim();
+      cur.items.push({kind,raw:t,tok,brand:guessBrand(tok),label,q:kind==='미반영'?Math.abs(q):q})}
+    else cur.items.push({kind:'메모',raw:t,tok,brand:guessBrand(tok),label:t.replace(new RegExp('^'+tok.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\s*'),'').trim(),q:null})}
+  if(!out.length)return null;const U=addM(Math.min(...out.map(x=>x.ym)),-1);return{U,months:out}}
+let PASTE=null;
+function pasteForm(){
+  openEd(`<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:17px">Teams 조정 내역 붙여넣기</b><button class="btn" data-x="1">닫기</button></div>
+  <div class="s12 muted" style="margin:4px 0 8px">Teams 공지 글을 그대로 복사해서 붙여넣으세요 · "1) '27년 1월 (683,085개)" 같은 줄과 그 아래 "- …천개" 줄을 읽습니다 · 저장을 눌러야 들어갑니다</div>
+  <textarea id="pTx" rows="9" style="width:100%;font-family:inherit;font-size:13px;border:1px solid #C9CED8;border-radius:9px;padding:10px" placeholder="1) '27년 1월 (683,085개)&#10;- VW 중국산 MR 10.0천개 미반영&#10;…"></textarea>
+  <div id="pPv" style="margin-top:10px"></div><div class="err" id="pEr" aria-live="polite"></div>
+  <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:8px"><button class="btn" data-x="1">취소</button><button class="btn dark" id="pSv">저장</button></div>`);
+  const tx=$('pTx');const pv=()=>{$('pEr').textContent='';PASTE=parseTeams(tx.value);$('pPv').innerHTML=PASTE?pasteView(PASTE):(tx.value.trim()?'<div class="s13 muted">"1) \'27년 1월" 같은 월 줄을 찾지 못했습니다.</div>':'')};
+  tx.addEventListener('input',pv);
+  $('pPv').addEventListener('change',e=>{const s=e.target.closest('[data-pb]');if(!s||!PASTE)return;const [a,b]=s.dataset.pb.split('_').map(Number);const it=PASTE.months[a].items[b];it.brand=s.value;it.picked=1;
+    PASTE.months.forEach(M=>M.items.forEach(x=>{if(!x.picked&&stripP(x.tok).toLowerCase()===stripP(it.tok).toLowerCase())x.brand=s.value}));$('pPv').innerHTML=pasteView(PASTE)});
+  $('pSv').onclick=async()=>{if(!PASTE){$('pEr').textContent='먼저 공지 글을 붙여넣어 주세요.';return}const miss=PASTE.months.flatMap(M=>M.items).filter(x=>x.kind!=='메모'&&!x.brand);
+    if(miss.length){$('pEr').textContent=`브랜드를 고르지 않은 줄이 ${miss.length}개 있습니다 (빨간 칸).`;return}
+    $('pSv').disabled=true;$('pSv').textContent='저장 중…';await pasteSave(PASTE);closeEd();render()};
+}
+function pasteView(P){const U=P.U;const R=S.rolls[U]?rollBy(U,'전체'):null;const bs=brands();
+  const old=S.guides.filter(g=>Number(g.wm)===U&&/Teams/.test(g.src||'')).length,oi=S.issues.filter(i=>/Teams/.test(i.src||'')&&Number(i.m0)>U&&Number(i.m0)<=addM(U,6)).length;
+  const n=k=>P.months.flatMap(M=>M.items).filter(x=>x.kind===k).length;
+  return`<div class="s13"><b>${U%100}월 작성 롤링</b> (${ymLab(P.months[0].ym)}~${ymLab(P.months.at(-1).ym)}) · 조정 ${n('조정')} · 미반영 ${n('미반영')} · 메모 ${n('메모')}${old||oi?` · <span style="color:#9B241B">이미 들어 있는 Teams 가이드 ${old}건 · 이슈 ${oi}건을 이번 내용으로 바꿉니다</span>`:''}</div>
+  <table style="margin-top:6px"><tr><th>대상월</th><th>공지 합계</th><th>롤링 파일</th><th class="l">구분</th><th class="l">브랜드</th><th class="l">내용</th><th>수량</th></tr>
+  ${P.months.map((M,a)=>{const rv=R?R[M.ym]:null;const okT=M.total!=null&&rv!=null?(Math.round(rv)===M.total?'<span style="color:#1E7A4C;font-weight:800">맞음</span>':`<span style="color:#9B241B;font-weight:800">${fmt(Math.round(rv)-M.total,true)}</span>`):'';
+    return M.items.map((x,b)=>`<tr><td style="text-align:center">${b?'':esc(ymLab(M.ym))}</td><td class="nc">${b?'':(M.total!=null?fmt(M.total):'–')}</td><td style="text-align:center">${b?'':(rv!=null?fmt(rv)+' '+okT:'롤링 없음')}</td><td class="l"><span class="chip" style="background:${x.kind==='미반영'?'#FBE3E1;color:#9B241B':x.kind==='조정'?'#EEF0F4;color:#4A5160':'#E3F5EA;color:#1E5C38'}">${x.kind==='메모'?'반영 메모':x.kind}</span></td>
+     <td class="l"><select data-pb="${a}_${b}" style="font:inherit;font-size:12.5px;padding:3px;border-radius:6px;${x.kind!=='메모'&&!x.brand?'border:2px solid #C2413A':''}"><option value="">${esc(x.tok)} → 고르기</option>${bs.map(o=>`<option ${o===x.brand?'selected':''}>${esc(o)}</option>`).join('')}</select></td><td class="l s13">${esc(x.label)}</td><td class="nc">${x.q==null?'':fmt(x.q,x.kind==='조정')}</td></tr>`).join('')||`<tr><td style="text-align:center">${esc(ymLab(M.ym))}</td><td class="nc">${M.total!=null?fmt(M.total):'–'}</td><td style="text-align:center">${rv!=null?fmt(rv)+' '+okT:'롤링 없음'}</td><td colspan="4" class="l muted s12">조정 없음</td></tr>`}).join('')}</table>`}
+async function pasteSave(P){const U=P.U;const d=today();const src=`${md(d)} 롤링 조정 공유 (Teams)`;
+  for(const g of S.guides.filter(g=>Number(g.wm)===U&&/Teams/.test(g.src||'')))await del('guides/'+g.id);S.guides=S.guides.filter(g=>!(Number(g.wm)===U&&/Teams/.test(g.src||'')));
+  const rm=S.issues.filter(i=>/Teams/.test(i.src||'')&&!i.manual&&Number(i.m0)>U&&Number(i.m0)<=addM(U,6));for(const i of rm)await del('issues/'+i.id);S.issues=S.issues.filter(i=>!rm.includes(i));
+  const id=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);let ng=0,ni=0;const un={};
+  for(const M of P.months)for(const x of M.items){
+    if(x.kind==='조정'){const g={date:d,wm:U,ym:M.ym,brand:x.brand,label:x.label,q:x.q,src};const k=id('g');await save('guides/'+k,g);S.guides.push({id:k,...g});ng++}
+    else if(x.kind==='미반영'){const k=x.brand+'|'+x.label;(un[k]=un[k]||{brand:x.brand,label:x.label,qs:{}}).qs[M.ym]=x.q}
+    else if(x.brand){const t=x.label.replace(/^(은|는|이|가)\s*/,'');const i={date:d,src,resolved:false,brand:x.brand,title:t.length>40?t.slice(0,40)+'…':t,sit:t,impact:'롤링',m0:M.ym,m1:M.ym,status:'반영',wm:U};const k=id('i');await save('issues/'+k,i);S.issues.push({id:k,...i});ni++}}
+  for(const u of Object.values(un)){const ys=Object.keys(u.qs).map(Number).sort((a,b)=>a-b);const t=u.label.replace(new RegExp('^'+String(u.label).split(' ')[0]+'\\s*'),'')||u.label;
+    const i={date:d,src,resolved:false,brand:u.brand,title:t+' 미반영',sit:'',impact:'롤링',m0:ys[0],m1:ys.at(-1),status:'미반영',qs:u.qs,wm:U};const k=id('i');await save('issues/'+k,i);S.issues.push({id:k,...i});ni++}
+  S.alias=S.alias||{};let ch=0;for(const M of P.months)for(const x of M.items){const t=stripP(x.tok).toLowerCase();if(x.brand&&t&&S.alias[t]!==x.brand&&!brands().some(b=>b.toLowerCase()===t)){S.alias[t]=x.brand;ch++}}if(ch)await save('names/alias',{map:S.alias});
+  ISS.wm=U;prog(`조정 내역을 넣었습니다: 가이드 ${ng}건 · 이슈 ${ni}건 (${U%100}월 작성 롤링)`)}
 
 /* 점검 결과 */
 function vChk(){
@@ -720,6 +820,7 @@ function issueForm(id){
    <label class="w2">상황 한 줄<textarea name="sit" rows="2" placeholder="무슨 일 → 숫자가 어떻게">${esc(i.sit)}</textarea></label>
    <label>영향 시작 달<input type="month" placeholder="2027-01" name="m0" value="${ymOut(i.m0)}"></label>
    <label>영향 끝 달<input type="month" placeholder="2027-01" name="m1" value="${ymOut(i.m1)}"></label>
+   <label class="w2">달별 수량 (있으면) <input name="qs" value="${esc(i.qs?Object.entries(i.qs).map(([m,q])=>(Number(m)%100)+'월 '+q).join(', '):'')}" placeholder="예: 1월 10000, 2월 26600"></label>
    <label>영향<select name="impact">${opt(['롤링','예상실적','둘 다'],i.impact)}</select></label>
    <label>상태<select name="status">${opt(['확인 필요','미반영','반영'],i.status)}</select></label>
    <label>날짜<input type="date" name="date" value="${esc(String(i.date||today()).slice(0,10))}"></label>
@@ -729,7 +830,8 @@ function issueForm(id){
   $('fIss').addEventListener('input',()=>$('eIss').textContent='');$('fIss').addEventListener('submit',async e=>{e.preventDefault();const F=new FormData(e.target);const g=k=>String(F.get(k)||'').trim();
     if(!g('brand')||!g('title')){$('eIss').textContent='브랜드와 이슈 제목은 꼭 적어 주세요.';return}
     const m0=ymIn(g('m0')),m1=ymIn(g('m1'))||m0;if(m0&&m1&&m1<m0){$('eIss').textContent='끝 달이 시작 달보다 앞입니다.';return}
-    const d={...(id?i:{}),date:g('date')||today(),src:g('src')||'직접 입력',brand:g('brand'),owner:g('owner'),title:g('title'),sit:g('sit'),impact:g('impact'),status:g('status'),m0,m1,resolved:id?!!i.resolved:false,manual:true};delete d.id;
+    const qs={};String(F.get('qs')||'').split(/[,\n]/).forEach(z=>{const mm=z.match(/(\d{1,2})\s*월\s*([+\-−]?[\d,]+)/);if(!mm)return;const mo=Number(mm[1]);const base=m0||addM(latestU()||CUR,1);const y=Math.floor(base/100)+(mo<base%100?1:0);qs[y*100+mo]=Number(mm[2].replace(/[,]/g,'').replace('−','-'))});
+    const d={...(id?i:{}),date:g('date')||today(),src:g('src')||'직접 입력',brand:g('brand'),owner:g('owner'),title:g('title'),sit:g('sit'),impact:g('impact'),status:g('status'),m0,m1,resolved:id?!!i.resolved:false,manual:true,qs:Object.keys(qs).length?qs:null};delete d.id;
     const nid=id||'i'+Date.now()+Math.random().toString(36).slice(2,6);
     if(!await save('issues/'+nid,d)&&db){$('eIss').textContent='저장하지 못했습니다. 다시 눌러 주세요.';return}
     if(id)Object.assign(i,d);else S.issues.push({id:nid,...d});closeEd();prog(id?'이슈를 고쳤습니다.':'이슈를 추가했습니다.');render()});
